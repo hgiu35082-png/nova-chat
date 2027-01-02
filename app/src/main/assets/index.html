@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#101827">
+<title>Nova</title>
+<style>
+:root{color-scheme:dark}*{box-sizing:border-box}body{margin:0;background:#0b1220;color:#edf2ff;font:16px system-ui,-apple-system,sans-serif;height:100dvh;display:flex;flex-direction:column}
+header{padding:18px 16px;background:#101b2e;border-bottom:1px solid #25334b;display:flex;align-items:center;gap:12px}
+.logo{width:38px;height:38px;border-radius:13px;background:linear-gradient(135deg,#7c8cff,#40d9c2);display:grid;place-items:center;color:#08111e;font-weight:900}
+h1{font-size:19px;margin:0}small{color:#9eacc5}.actions{margin-left:auto}button{border:0;border-radius:12px;padding:10px 13px;background:#283b59;color:#fff;font-weight:600}
+#chat{flex:1;overflow:auto;padding:16px;display:flex;flex-direction:column;gap:12px}
+.msg{max-width:88%;padding:12px 14px;border-radius:16px;white-space:pre-wrap;line-height:1.5;overflow-wrap:anywhere}
+.bot{align-self:flex-start;background:#18263b;border:1px solid #2b3b55}.user{align-self:flex-end;background:#4256bd}
+#status{padding:4px 16px;color:#9eacc5;font-size:12px}
+footer{padding:12px 12px calc(12px + env(safe-area-inset-bottom));background:#101b2e;border-top:1px solid #25334b}
+form{display:flex;gap:8px}textarea{flex:1;resize:none;max-height:120px;border-radius:14px;border:1px solid #34435d;background:#0b1424;color:white;padding:12px;font:inherit;outline:none}
+#send{background:#6678ed;min-width:68px}.hint{font-size:11px;color:#8392aa;padding:8px 3px 0}
+#settings{display:none;padding:14px;background:#152239;border-bottom:1px solid #34435d}
+input{width:100%;padding:11px;border-radius:10px;border:1px solid #445570;background:#0b1424;color:white;margin:5px 0 10px}
+</style></head>
+<body>
+<header><div class="logo">N</div><div><h1>Nova</h1><small>AI 聊天测试版 · 0.1.0</small></div><button class="actions" id="settingBtn">设置</button></header>
+<section id="settings">
+<label>AI 服务地址（由部署者提供）</label><input id="endpoint" placeholder="https://你的服务器地址/chat">
+<button id="save">保存设置</button><p class="hint">请勿在此输入 API 密钥。密钥应只保存在安全的服务器端。</p>
+</section>
+<main id="chat"><div class="msg bot">你好！我是 Nova 的测试版。你可以和我开始聊天。先在「设置」中填写已部署的 AI 服务地址。</div></main>
+<div id="status">尚未连接 AI 服务</div>
+<footer><form id="form"><textarea id="prompt" rows="1" placeholder="发送消息给 Nova…" required></textarea><button id="send" type="submit">发送</button></form><div class="hint">测试版 · 聊天记录暂存在本机当前会话中</div></footer>
+<script>
+const $=id=>document.getElementById(id), chat=$('chat');
+$('endpoint').value=localStorage.getItem('nova_endpoint')||'';
+$('settingBtn').onclick=()=>{$('settings').style.display=$('settings').style.display==='block'?'none':'block'};
+$('save').onclick=()=>{localStorage.setItem('nova_endpoint',$('endpoint').value.trim());$('settings').style.display='none';$('status').textContent='服务地址已保存'};
+function add(text,who){const d=document.createElement('div');d.className='msg '+who;d.textContent=text;chat.appendChild(d);chat.scrollTop=chat.scrollHeight;return d}
+$('form').onsubmit=async e=>{
+ e.preventDefault();const text=$('prompt').value.trim();if(!text)return;
+ const endpoint=localStorage.getItem('nova_endpoint')||'';if(!endpoint){$('settings').style.display='block';$('status').textContent='请先设置 AI 服务地址';return}
+ add(text,'user');$('prompt').value='';$('send').disabled=true;$('status').textContent='Nova 正在思考…';
+ const wait=add('正在连接…','bot');
+ try{
+  const r=await fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message:text})});
+  if(!r.ok)throw new Error('服务返回错误：'+r.status);
+  const data=await r.json();wait.textContent=data.reply||'服务没有返回回复内容';$('status').textContent='已连接';
+ }catch(err){wait.textContent='暂时无法取得回复。请检查网络和服务地址。\n'+err.message;$('status').textContent='连接失败'}
+ finally{$('send').disabled=false;$('prompt').focus()}
+};
+</script></body></html>
